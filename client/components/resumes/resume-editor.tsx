@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { Braces, CloudUpload, Download, Eye, FileJson, History, LayoutList, MoreHorizontal, Pencil, Save, Upload } from "lucide-react";
 
@@ -17,9 +17,11 @@ import {
   type ResumeData,
 } from "@/lib/api/resumes";
 import { describeField, emptyResume, toApi, toEditable, type EditableResume } from "@/lib/resumes/editor";
-import { useDownloadResumePdf, useResume, useResumeTemplates, useResumeVersions, useSaveResume } from "@/lib/resumes/use-resumes";
+import { useDownloadResumePdf, useResume, useResumeVersions, useSaveResume } from "@/lib/resumes/use-resumes";
 import { locateInFields } from "@/lib/docs/locate-text";
 import { starterDocument } from "@/lib/docs/starter";
+import { findTemplate, restyleDocument, type ResumeTemplate } from "@/lib/resumes/templates";
+import { useUserFields } from "@/lib/settings/use-user-fields";
 import { RESUME_VERSIONS_ENABLED } from "@/lib/resumes/features";
 import { resumePath } from "@/lib/routes";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +66,10 @@ type InputMode = "form" | "document";
 /** Loads a saved resume (or starts a new one) and opens the editor. */
 export function ResumeEditor({ resumeId }: { resumeId: string | null }) {
   const saved = useResume(resumeId);
+  // ?template=<id>: a new resume pre-filled from that template with the user's saved details
+  const searchParams = useSearchParams();
+  const template = resumeId ? null : findTemplate(searchParams.get("template"));
+  const fields = useUserFields();
 
   if (resumeId && saved.error) {
     return (
@@ -80,11 +86,23 @@ export function ResumeEditor({ resumeId }: { resumeId: string | null }) {
     );
   }
 
+  if (template && fields.isPending) {
+    return (
+      <div className="flex items-center gap-2 py-10 text-subtle">
+        <Spinner /> Filling in the template…
+      </div>
+    );
+  }
+
   const initial: Draft = saved.data
     ? toDraft(saved.data)
-    : { title: "My resume", templateId: "classic", pageSize: "A4", resume: emptyResume(), document: null, source: "form" };
+    : {
+      title: template ? `My resume (${template.name})` : "My resume", templateId: template?.id ?? "standard", pageSize: "A4",
+      resume: template ? template.build({ fields: fields.data ?? [] }) : emptyResume(),
+      document: null, source: "form",
+    };
 
-  return <ResumeWorkspace key={resumeId ?? "new"} resumeId={resumeId} initial={initial} />;
+  return <ResumeWorkspace key={resumeId ?? template?.id ?? "new"} resumeId={resumeId} initial={initial} />;
 }
 
 function toDraft(resume: Resume): Draft {
@@ -114,7 +132,6 @@ function parseDocument(text: string | null): { doc: DocDocument | null; error: s
 function ResumeWorkspace({ resumeId, initial }: { resumeId: string | null; initial: Draft }) {
   const router = useRouter();
   const { getToken } = useAuth();
-  const templates = useResumeTemplates();
   const save = useSaveResume();
   const download = useDownloadResumePdf();
   const [draft, setDraft] = useState<Draft>(initial);
@@ -301,20 +318,31 @@ function ResumeWorkspace({ resumeId, initial }: { resumeId: string | null; initi
     setInputMode("document");
   }
 
-  /** Template and paper size: the form's settings, and the document's when it's what gets printed. */
-  function changeSetting(change: { templateId?: string; pageSize?: PageSize }) {
+  /** Paper size: the form's setting, and the document's when it's what gets printed. */
+  function changeSetting(change: { pageSize: PageSize }) {
     setDraft((d) => {
       const next = { ...d, ...change };
       if (fromDocument && parsed.doc) {
         const doc: DocDocument = {
           ...parsed.doc,
-          ...(change.templateId !== undefined ? { preset: change.templateId } : {}),
-          ...(change.pageSize ? { page: { ...parsed.doc.page, size: change.pageSize } } : {}),
+          page: { ...parsed.doc.page, size: change.pageSize },
         };
         next.document = JSON.stringify(doc, null, 2);
       }
       return next;
     });
+  }
+
+  /** Puts the resume in a template's look: the document (or the example being shown) keeps its content. */
+  function applyTemplate(template: ResumeTemplate) {
+    if (draft.document === null && starterText !== null) {
+      const starter = parseDocument(starterText).doc;
+      if (starter) setStarterText(JSON.stringify(restyleDocument(starter, template), null, 2));
+      return;
+    }
+    // The form prints with templateId; a document (or the form's base document) names its preset
+    const restyled = parsed.doc ? JSON.stringify(restyleDocument(parsed.doc, template), null, 2) : null;
+    setDraft((d) => ({ ...d, templateId: template.id, ...(restyled !== null ? { document: restyled } : {}) }));
   }
 
   function exportJson() {
@@ -329,7 +357,6 @@ function ResumeWorkspace({ resumeId, initial }: { resumeId: string | null; initi
   }
 
   const fileName = (fromDocument && parsed.doc?.meta?.title) || `${data.basics.fullName || "Resume"} - Resume`;
-  const templateValue = fromDocument && parsed.doc ? (parsed.doc.preset ?? draft.templateId) : draft.templateId;
   const pageSizeValue = fromDocument && parsed.doc
     ? (parsed.doc.page?.size?.toUpperCase() === "LETTER" ? "LETTER" : "A4")
     : draft.pageSize;
@@ -337,20 +364,10 @@ function ResumeWorkspace({ resumeId, initial }: { resumeId: string | null; initi
   return (
     <div className="@container flex flex-col gap-4">
       <Card className="gap-3 p-4">
-        <div className="grid gap-3 @2xl:grid-cols-[2fr_1fr_1fr]">
+        <div className="grid gap-3 @2xl:grid-cols-[2fr_1fr]">
           <Field htmlFor="resume-title" label="Resume name" hint="Only you see this">
             <TextField id="resume-title" value={draft.title} maxLength={120}
               onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-          </Field>
-          <Field htmlFor="resume-template" label="Template"
-            hint={draft.document !== null ? "Starting styles; the document's own styles win"
-              : templates.data?.find((t) => t.id === draft.templateId)?.description}>
-            <Select id="resume-template" value={templateValue} disabled={fromDocument && !parsed.doc}
-              onChange={(e) => changeSetting({ templateId: e.target.value })}>
-              {(templates.data ?? [{ id: draft.templateId, name: draft.templateId, description: "" }]).map((t) => (
-                <option key={t.id} value={t.id}>{t.name}</option>
-              ))}
-            </Select>
           </Field>
           <Field htmlFor="resume-page-size" label="Paper size">
             <Select id="resume-page-size" value={pageSizeValue} disabled={fromDocument && !parsed.doc}
@@ -458,11 +475,11 @@ function ResumeWorkspace({ resumeId, initial }: { resumeId: string | null; initi
           {inputMode === "document" && !syncing && draft.document !== null && (
             <DocumentEditorPanel value={draft.document} parseError={parsed.error} previewIssues={issues}
               onChange={(text) => setDraft((d) => ({ ...d, document: text, source: "document" }))}
-              reveal={reveal} onImportForm={importFormJson} />
+              reveal={reveal} onImportForm={importFormJson} onApplyTemplate={applyTemplate} />
           )}
           {inputMode === "document" && !syncing && draft.document === null && starterText !== null && (
             <DocumentEditorPanel value={starterText} parseError={null} previewIssues={[]} notice={starterNotice}
-              reveal={reveal} onImportForm={importFormJson}
+              reveal={reveal} onImportForm={importFormJson} onApplyTemplate={applyTemplate}
               onChange={(text) => setDraft((d) => ({ ...d, document: text, source: "document" }))} />
           )}
         </div>

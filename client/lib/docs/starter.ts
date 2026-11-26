@@ -2,13 +2,13 @@ import type { DocDocument } from "@/lib/api/docs";
 
 /**
  * A small, valid document to start from (new resumes, or a form that can't be converted yet).
- * Uses the Classic preset's classes; replace the placeholder text or paste a whole document over it.
+ * Uses the Standard preset's classes; replace the placeholder text or paste a whole document over it.
  */
 export function starterDocument(): DocDocument {
   return {
     schemaVersion: 3,
     document: "resume",
-    preset: "classic",
+    preset: "standard",
     meta: { title: "Your Name — Resume", author: "Your Name", language: "en" },
     page: { size: "A4", margin: "15mm 16mm", maxPages: 1 },
     sections: [

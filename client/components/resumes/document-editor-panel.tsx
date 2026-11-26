@@ -2,19 +2,26 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { AlignLeft, BookOpen, Check, Copy, Download, Eraser, FileText, ShieldCheck, Wand2 } from "lucide-react";
+import { AlignLeft, BookOpen, Check, ChevronDown, Copy, Download, Eraser, LayoutTemplate, ShieldCheck, Wand2 } from "lucide-react";
 
 import { ApiError } from "@/lib/api/client";
 import { getDocumentRules, validateDocument, type DocIssue, type DocValidation } from "@/lib/api/docs";
 import { locatePointer } from "@/lib/docs/json-locate";
 import { locateText } from "@/lib/docs/locate-text";
 import { parseJsonLeniently } from "@/lib/docs/json-repair";
-import { SAMPLE_DOCUMENT_TEXT } from "@/lib/docs/sample-document";
+import { RESUME_TEMPLATES, type ResumeTemplate } from "@/lib/resumes/templates";
 import { Button } from "@/components/ui/button";
 import { FieldsMenu } from "@/components/settings/fields-menu";
 import { Card } from "@/components/ui/card";
 import { CodeEditor, type CodeEditorHandle } from "@/components/ui/code-editor";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Dialog,
   DialogBody,
@@ -45,6 +52,8 @@ type DocumentEditorPanelProps = {
    * Without it, such JSON is only reported.
    */
   onImportForm?: (json: unknown) => Promise<void>;
+  /** Restyles the resume in a template's look (its content stays) */
+  onApplyTemplate?: (template: ResumeTemplate) => void;
   /** Text selected in the preview: select where it's written in the JSON (a new `id` asks again). */
   reveal?: { text: string; occurrence: number; id: number } | null;
 };
@@ -54,7 +63,7 @@ type DocumentEditorPanelProps = {
  * The preview follows every valid change; Check runs the strict rules, Auto-fix repairs what it can.
  */
 export function DocumentEditorPanel({
-  value, onChange, parseError, previewIssues, notice, reveal, onImportForm,
+  value, onChange, parseError, previewIssues, notice, reveal, onImportForm, onApplyTemplate,
 }: DocumentEditorPanelProps) {
   const { getToken } = useAuth();
   const editor = useRef<CodeEditorHandle>(null);
@@ -88,7 +97,7 @@ export function DocumentEditorPanel({
     }
   }
   /** Which replacement is waiting for confirmation */
-  const [pending, setPending] = useState<"sample" | "clear" | null>(null);
+  const [pending, setPending] = useState<"clear" | null>(null);
 
   /** The JSON; Auto-fix and Format also repair copy-paste damage (fences, stray backslashes, trailing commas). */
   function parsed(repair: boolean): unknown | undefined {
@@ -133,12 +142,6 @@ export function DocumentEditorPanel({
     editor.current?.focus();
   }
 
-  /** Loading the sample asks first only when it would replace the user's own text. */
-  function loadSample() {
-    if (!value.trim() || value === SAMPLE_DOCUMENT_TEXT) replaceWith(SAMPLE_DOCUMENT_TEXT);
-    else setPending("sample");
-  }
-
   function format() {
     const document = parsed(true);
     if (document !== undefined) onChange(JSON.stringify(document, null, 2));
@@ -175,11 +178,27 @@ export function DocumentEditorPanel({
           </p>
         </div>
         <div className="flex shrink-0 gap-1">
-          <Tooltip content="Replace the editor content with an example resume">
-            <Button size="compact" variant="subtle" onClick={loadSample} aria-label="Load sample">
-              <FileText /> <span className="@max-md:sr-only">Load sample</span>
-            </Button>
-          </Tooltip>
+          {onApplyTemplate && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="compact" variant="subtle" disabled={!!parseError} aria-label="Template">
+                  <LayoutTemplate /> <span className="@max-md:sr-only">Template</span> <ChevronDown />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-72">
+                <DropdownMenuLabel>Restyle in a template&apos;s look; your content stays</DropdownMenuLabel>
+                {RESUME_TEMPLATES.map((template) => (
+                  <DropdownMenuItem key={template.id} onSelect={() => onApplyTemplate(template)}>
+                    <span className="mt-1 size-2.5 shrink-0 self-start rounded-full" style={{ background: template.accent }} />
+                    <span className="flex flex-col">
+                      <span className="font-medium">{template.name}</span>
+                      <span className="text-xs text-subtlest">{template.description}</span>
+                    </span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           <Tooltip content="Every tag, style and limit a document may use">
             <Button size="compact" variant="subtle" onClick={() => setRulesOpen(true)} aria-label="Rules">
               <BookOpen /> <span className="@max-md:sr-only">Rules</span>
@@ -215,7 +234,7 @@ export function DocumentEditorPanel({
         ref={editor}
         aria-label="Document JSON"
         aria-describedby="resume-document-status"
-        placeholder="Paste a document here, or press Load sample"
+        placeholder="Paste a document here, or pick a Template"
         value={value}
         invalid={!!parseError}
         onChange={(text) => {
@@ -274,13 +293,11 @@ export function DocumentEditorPanel({
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={(open) => !open && setPending(null)}
-        title={pending === "clear" ? "Clear the document?" : "Replace with the sample?"}
-        description={pending === "clear"
-          ? "The editor will be empty so you can paste your own document. Unsaved changes are lost."
-          : "The sample document replaces what's in the editor. Unsaved changes are lost."}
-        confirmLabel={pending === "clear" ? "Clear" : "Load sample"}
-        appearance={pending === "clear" ? "danger" : "primary"}
-        onConfirm={() => replaceWith(pending === "clear" ? "" : SAMPLE_DOCUMENT_TEXT)}
+        title="Clear the document?"
+        description="The editor will be empty so you can paste your own document. Unsaved changes are lost."
+        confirmLabel="Clear"
+        appearance="danger"
+        onConfirm={() => replaceWith("")}
       />
     </Card>
   );

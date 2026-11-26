@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { FileText, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { FileText, LayoutTemplate, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { ApiError } from "@/lib/api/client";
 import type { ResumeSummary } from "@/lib/api/resumes";
 import { formatRelativeTime } from "@/lib/format";
-import { useDeleteResume, useResumeTemplates, useResumes } from "@/lib/resumes/use-resumes";
+import { useDeleteResume, useResumes } from "@/lib/resumes/use-resumes";
 import { resumePath, ROUTES } from "@/lib/routes";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,7 +26,6 @@ import { Spinner } from "@/components/ui/spinner";
 
 export function ResumeList() {
   const { data: resumes, isPending, error } = useResumes();
-  const templates = useResumeTemplates();
   const remove = useDeleteResume();
   const [deleting, setDeleting] = useState<ResumeSummary | null>(null);
 
@@ -45,7 +44,6 @@ export function ResumeList() {
     );
   }
 
-  const templateName = (id: string) => templates.data?.find((t) => t.id === id)?.name ?? id;
 
   return (
     <>
@@ -53,11 +51,18 @@ export function ResumeList() {
         <p className="text-sm text-subtle">
           {resumes.length === 0 ? "No resumes yet" : `${resumes.length} ${resumes.length === 1 ? "resume" : "resumes"}`}
         </p>
-        <Button asChild variant="primary">
-          <Link href={ROUTES.resumeNew}>
-            <Plus /> New resume
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link href={ROUTES.resumeTemplates}>
+              <LayoutTemplate /> Start from template
+            </Link>
+          </Button>
+          <Button asChild variant="primary">
+            <Link href={ROUTES.resumeNew}>
+              <Plus /> New resume
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {resumes.length === 0 ? (
@@ -65,13 +70,20 @@ export function ResumeList() {
           <EmptyState
             icon={<FileText />}
             title="Create your first resume"
-            description="Fill in your details once, pick a template, and download an ATS-friendly PDF or save it to Google Drive."
+            description="Start from a template (Jake's Resume and more), already filled in with your saved details, or from a blank resume. Download an ATS-friendly PDF or save it to Google Drive."
             actions={
-              <Button asChild variant="primary">
-                <Link href={ROUTES.resumeNew}>
-                  <Plus /> New resume
-                </Link>
-              </Button>
+              <>
+                <Button asChild variant="primary">
+                  <Link href={ROUTES.resumeTemplates}>
+                    <LayoutTemplate /> Start from template
+                  </Link>
+                </Button>
+                <Button asChild>
+                  <Link href={ROUTES.resumeNew}>
+                    <Plus /> Blank resume
+                  </Link>
+                </Button>
+              </>
             }
           />
         </Card>
@@ -116,7 +128,6 @@ export function ResumeList() {
                 )}
                 <div className="mt-auto flex flex-wrap items-center gap-2">
                   {resume.aiCopy && <Lozenge appearance="inprogress">AI tailored</Lozenge>}
-                  <Lozenge>{templateName(resume.templateId)}</Lozenge>
                   <Lozenge>{resume.pageSize === "LETTER" ? "Letter" : "A4"}</Lozenge>
                   {resume.pendingProposals > 0 && (
                     <Lozenge appearance="new">

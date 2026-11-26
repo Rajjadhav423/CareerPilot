@@ -61,7 +61,6 @@ export type ResumeData = {
   layout?: ResumeLayout | null;
 };
 
-export type ResumeTemplate = { id: string; name: string; description: string };
 
 export type ResumeSummary = {
   id: string;
@@ -145,10 +144,6 @@ export const RESUME_LIMITS = {
 } as const;
 
 const BASE = "/api/v1/resumes";
-
-export function listResumeTemplates(token: string | null) {
-  return apiFetch<ResumeTemplate[]>(`${BASE}/templates`, { token });
-}
 
 export function listResumes(token: string | null) {
   return apiFetch<ResumeSummary[]>(BASE, { token });

@@ -15,6 +15,8 @@ export const ROUTES = {
   profile: "/dashboard/profile",
   resumes: "/dashboard/resumes",
   resumeNew: "/dashboard/resumes/new",
+  /** The template gallery; a template opens at resumeNew?template=<id> */
+  resumeTemplates: "/dashboard/resumes/templates",
   documents: "/dashboard/documents",
   settings: "/dashboard/settings",
   mcp: "/dashboard/mcp",

@@ -11,7 +11,6 @@ import {
   getResume,
   getResumeVersionDiff,
   listResumes,
-  listResumeTemplates,
   listResumeVersions,
   proposeResumeVersion,
   renderResumePdf,
@@ -29,16 +28,6 @@ const RESUMES_KEY = ["resumes"] as const;
 function useApiAuth() {
   const { getToken, isLoaded, isSignedIn } = useAuth();
   return { getToken, ready: isLoaded && !!isSignedIn };
-}
-
-export function useResumeTemplates() {
-  const { getToken, ready } = useApiAuth();
-  return useQuery({
-    queryKey: ["resume-templates"],
-    queryFn: async () => listResumeTemplates(await getToken()),
-    enabled: ready,
-    staleTime: Infinity,
-  });
 }
 
 export function useResumes() {
