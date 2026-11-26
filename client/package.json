@@ -23,7 +23,7 @@
     "clsx": "^2.1.1",
     "codemirror": "^6.0.2",
     "lucide-react": "^1.55.0",
-    "next": "16.4.3",
+    "next": "16.4.6",
     "pdfjs-dist": "^6.5.438",
     "radix-ui": "^1.7.0",
     "react": "19.3.0",
@@ -36,7 +36,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "typescript": "^5"
   },
