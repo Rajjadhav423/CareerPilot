@@ -1,17 +1,18 @@
 "use client";
 
 import type { Job } from "@/lib/api/jobs";
-import { safeUrl } from "@/lib/safe-url";
 import { formatRelativeTime } from "@/lib/format";
 import { BoardCard } from "@/components/ui/board";
 import { Lozenge } from "@/components/ui/lozenge";
 import { JobActionsMenu } from "./job-actions-menu";
+import { JobTitle } from "./job-title";
 import { JobEmailStatus } from "./job-email-status";
 
 export const workModeLabel = { ONSITE: "On-site", HYBRID: "Hybrid", REMOTE: "Remote" } as const;
 
 /**
- * A job on the board. Drag it to another column, or use the ⋯ menu (also works without a pointer).
+ * A job on the board. Click the title for its details panel, drag it to another column, or use the ⋯ menu
+ * (also works without a pointer).
  * isDragging / isOverlay: see BoardCard.
  */
 export function JobCard({ job, isDragging, isOverlay }: { job: Job; isDragging?: boolean; isOverlay?: boolean }) {
@@ -19,18 +20,7 @@ export function JobCard({ job, isDragging, isOverlay }: { job: Job; isDragging?:
     <BoardCard className="gap-2" isDragging={isDragging} isOverlay={isOverlay}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          {safeUrl(job.jobUrl) ? (
-            <a
-              href={safeUrl(job.jobUrl) ?? undefined}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-medium break-words text-foreground hover:text-link hover:underline"
-            >
-              {job.title}
-            </a>
-          ) : (
-            <p className="font-medium break-words">{job.title}</p>
-          )}
+          <JobTitle job={job} />
           <p className="truncate text-subtle">
             {job.company}
             {job.location && ` · ${job.location}`}

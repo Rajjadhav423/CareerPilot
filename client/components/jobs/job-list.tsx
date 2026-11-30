@@ -23,7 +23,6 @@ import {
 
 import { ApiError } from "@/lib/api/client";
 import type { Job } from "@/lib/api/jobs";
-import { safeUrl } from "@/lib/safe-url";
 import { formatRelativeTime } from "@/lib/format";
 import { JOB_STATUSES, type JobStatus } from "@/lib/jobs/statuses";
 import { useJobs, useUpdateJob } from "@/lib/jobs/use-jobs";
@@ -49,6 +48,7 @@ import { AddJobDialog } from "./add-job-dialog";
 import { JobActionsMenu } from "./job-actions-menu";
 import { workModeLabel } from "./job-card";
 import { JobStatusSelect } from "./job-status-select";
+import { JobTitle } from "./job-title";
 
 const statusOrder = Object.fromEntries(JOB_STATUSES.map((status, index) => [status.id, index])) as Record<JobStatus, number>;
 const ALL = "ALL";
@@ -65,16 +65,6 @@ const features = tableFeatures({
 });
 const helper = createColumnHelper<typeof features, Job>();
 const NO_JOBS: Job[] = [];
-
-function JobTitle({ job }: { job: Job }) {
-  return safeUrl(job.jobUrl) ? (
-    <a href={safeUrl(job.jobUrl) ?? undefined} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground hover:text-link hover:underline">
-      {job.title}
-    </a>
-  ) : (
-    <span className="font-medium">{job.title}</span>
-  );
-}
 
 const columns = helper.columns([
   helper.display({

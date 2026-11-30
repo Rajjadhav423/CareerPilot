@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { Braces, CloudUpload, Download, Eye, FileJson, History, LayoutList, MoreHorizontal, Pencil, Save, Upload } from "lucide-react";
@@ -37,6 +37,7 @@ import { Field } from "@/components/ui/field";
 import { SectionMessage } from "@/components/ui/section-message";
 import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip } from "@/components/ui/tooltip";
 import { TextField } from "@/components/ui/text-field";
 import { FieldsMenu } from "@/components/settings/fields-menu";
 import { DocumentEditorPanel } from "./document-editor-panel";
@@ -149,6 +150,10 @@ function ResumeWorkspace({ resumeId, initial }: { resumeId: string | null; initi
   const [starterText, setStarterText] = useState<string | null>(null);
   const [starterNotice, setStarterNotice] = useState<string>("");
   const [inputMode, setInputMode] = useState<InputMode>(initial.source === "document" ? "document" : "form");
+  // The Document (JSON) tab shows once turned on, or whenever the resume is already a document
+  const advanced = useSyncExternalStore(subscribeToStorage, readAdvanced, () => false);
+  const showDocumentTab = advanced || inputMode === "document" || draft.source === "document";
+
   /** Text selected in the preview, for the Document tab to select in the JSON */
   const [reveal, setReveal] = useState<{ text: string; occurrence: number; id: number } | null>(null);
   const formArea = useRef<HTMLDivElement>(null);
@@ -447,9 +452,18 @@ function ResumeWorkspace({ resumeId, initial }: { resumeId: string | null; initi
             <Button size="compact" variant="subtle" isSelected={inputMode === "form"} disabled={syncing} onClick={openFormTab}>
               <LayoutList /> Form
             </Button>
-            <Button size="compact" variant="subtle" isSelected={inputMode === "document"} disabled={syncing} onClick={openDocumentTab}>
-              <Braces /> Document
-            </Button>
+            {showDocumentTab ? (
+              <Button size="compact" variant="subtle" isSelected={inputMode === "document"} disabled={syncing} onClick={openDocumentTab}>
+                <Braces /> Document
+              </Button>
+            ) : (
+              // The JSON editor is for power users: offered here, and remembered once turned on
+              <Tooltip content="Edit the resume as JSON: any section, tag and style">
+                <Button size="compact" variant="subtle" disabled={syncing} onClick={() => { rememberAdvanced(); void openDocumentTab(); }}>
+                  <Braces /> Advanced
+                </Button>
+              </Tooltip>
+            )}
             {syncing && <span className="ml-2 flex items-center gap-2 text-xs text-subtle"><Spinner size="sm" /> Syncing…</span>}
             {!syncing && draft.document !== null && (
               <span className="ml-2 hidden text-xs text-subtlest @lg:inline">Form and document stay in sync when you switch tabs</span>
@@ -506,4 +520,30 @@ function ResumeWorkspace({ resumeId, initial }: { resumeId: string | null; initi
       )}
     </div>
   );
+}
+
+const ADVANCED_KEY = "careerpilot.resume-editor.advanced";
+
+function readAdvanced() {
+  try {
+    return window.localStorage.getItem(ADVANCED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+function rememberAdvanced() {
+  try {
+    window.localStorage.setItem(ADVANCED_KEY, "true");
+    // The storage event only reaches other tabs: tell this one too
+    window.dispatchEvent(new StorageEvent("storage", { key: ADVANCED_KEY }));
+  } catch {
+    // Storage blocked: the tab still opens this time
+  }
+}
+
+/** Follows changes made here and in other tabs. */
+function subscribeToStorage(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
 }

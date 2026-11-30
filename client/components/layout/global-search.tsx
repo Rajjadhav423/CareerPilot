@@ -2,7 +2,9 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Briefcase, CornerDownLeft, FileText, Mail, Search, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Briefcase, CornerDownLeft, FilePlus2, FileText, LayoutTemplate, Mail, Plug, Search, Send, type LucideIcon } from "lucide-react";
+
+import { useApplyFlow } from "@/lib/applications/apply-flow-context";
 
 import { useTemplates } from "@/lib/email/use-templates";
 import { JOB_STATUSES } from "@/lib/jobs/statuses";
@@ -14,7 +16,8 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
 import { navSections, otherPages } from "./nav-items";
 
-type Result = { id: string; group: string; label: string; detail?: string; href: string; icon: LucideIcon };
+/** A page or record to open (href), or an action to run (e.g. start the apply flow) */
+type Result = { id: string; group: string; label: string; detail?: string; href?: string; run?: () => void; icon: LucideIcon };
 
 const MAX_PER_GROUP = 5;
 
@@ -39,6 +42,7 @@ export function GlobalSearch() {
   const [active, setActive] = useState(0);
   const jobs = useJobs();
   const resumes = useResumes();
+  const { openApplyFlow } = useApplyFlow();
   const templates = useTemplates();
 
   const results = useMemo<Result[]>(() => {
@@ -48,9 +52,18 @@ export function GlobalSearch() {
     const pages: Result[] = (q ? [...main, ...otherPages] : main).map((item) => ({
       id: `page:${item.href}`, group: "Pages", label: item.label, href: item.href, icon: item.icon,
     }));
-    if (!q) return pages;
+    // Things to do, found by what they do ("apply", "resume", "gmail" …)
+    const actions: Result[] = [
+      { id: "action:apply", group: "Actions", label: "Apply to a job", detail: "Paste a link, pick a resume, send", icon: Send, run: () => openApplyFlow() },
+      { id: "action:resume", group: "Actions", label: "New resume", icon: FilePlus2, href: ROUTES.resumeNew },
+      { id: "action:template", group: "Actions", label: "Start a resume from a template", icon: LayoutTemplate, href: ROUTES.resumeTemplates },
+      { id: "action:follow-up", group: "Actions", label: "Follow up on applications", detail: "Home → Up next", icon: Mail, href: ROUTES.dashboard },
+      { id: "action:connect", group: "Actions", label: "Connect Gmail or Google Drive", icon: Plug, href: ROUTES.connections },
+    ];
+    if (!q) return [...actions.slice(0, 2), ...pages];
     const status = (id: string) => JOB_STATUSES.find((s) => s.id === id)?.label;
     return [
+      ...actions.filter((action) => matches(q, `${action.label} ${action.detail ?? ""}`)),
       ...pages.filter((page) => matches(q, page.label)),
       ...(jobs.data ?? [])
         .filter((job) => matches(q, job.title, job.company, job.location, status(job.status)))
@@ -74,7 +87,7 @@ export function GlobalSearch() {
           href: ROUTES.templates, detail: template.subject,
         })),
     ];
-  }, [query, jobs.data, resumes.data, templates.data]);
+  }, [query, jobs.data, resumes.data, templates.data, openApplyFlow]);
 
   // Ctrl/⌘+K or "/" (outside other fields) opens search
   useEffect(() => {
@@ -111,7 +124,8 @@ export function GlobalSearch() {
     setMobileOpen(false);
     setQuery("");
     input.current?.blur();
-    router.push(result.href);
+    if (result.run) result.run();
+    else if (result.href) router.push(result.href);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
