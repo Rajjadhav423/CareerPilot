@@ -11,10 +11,11 @@ import { navSections } from "./nav-items";
 const itemClass =
   "relative flex h-8 pointer-coarse:h-11 items-center gap-2.5 rounded-sm px-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-focus [&_svg]:size-4 [&_svg]:shrink-0";
 
-function isActive(pathname: string | null, href: string) {
+function isActive(pathname: string | null, href: string, match: string[] = []) {
   if (!pathname) return false;
-  // The overview is the prefix of every app page, so it only matches exactly.
-  return href === ROUTES.dashboard ? pathname === href : pathname.startsWith(href);
+  // Home is the prefix of every app page, so it only matches exactly.
+  if (href === ROUTES.dashboard) return pathname === href;
+  return [href, ...match].some((path) => pathname.startsWith(path));
 }
 
 /** Sidebar links with the current page highlighted. */
@@ -37,7 +38,7 @@ function LinkSections({ pathname }: { pathname: string | null }) {
             <p className="px-2 pb-1 text-xs font-semibold text-subtlest">{section.title}</p>
           )}
           <ul className="flex flex-col gap-0.5">
-            {section.items.map(({ label, href, icon: Icon, comingSoon }) => {
+            {section.items.map(({ label, href, icon: Icon, match, comingSoon }) => {
               if (comingSoon) {
                 return (
                   <li key={href}>
@@ -50,7 +51,7 @@ function LinkSections({ pathname }: { pathname: string | null }) {
                 );
               }
 
-              const active = isActive(pathname, href);
+              const active = isActive(pathname, href, match);
               return (
                 <li key={href}>
                   <Link

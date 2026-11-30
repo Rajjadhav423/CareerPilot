@@ -19,7 +19,6 @@ import {
   type SaveToDriveInput,
 } from "@/lib/api/drive";
 import { GOOGLE_SCOPES, requestGoogleScopes } from "@/lib/google/request-scopes";
-import { ROUTES } from "@/lib/routes";
 
 const STATUS_KEY = ["drive", "status"] as const;
 const FOLDERS_KEY = ["drive", "folders"] as const;
@@ -76,7 +75,7 @@ export function useDriveDocuments(enabled: boolean) {
 
 /**
  * Turns Drive on. If Google hasn't granted drive.file yet, the browser goes to Google through Clerk (the same
- * Google connection used for sign-in and Gmail) and comes back to the Documents page.
+ * Google connection used for sign-in and Gmail) and comes back to the page that started it.
  */
 export function useConnectDrive() {
   const { getToken } = useAuth();
@@ -87,7 +86,8 @@ export function useConnectDrive() {
       if (!user) throw new Error("You're not signed in.");
       const { needsGoogleConsent } = await startDriveConnect(await getToken());
       if (needsGoogleConsent) {
-        const back = new URL(ROUTES.documents, window.location.origin);
+        // Back to the page that started it (Files or Settings → Connections), which shows the result
+        const back = new URL(window.location.pathname, window.location.origin);
         back.searchParams.set("drive", "connected");
         await requestGoogleScopes(user, [GOOGLE_SCOPES.driveFile], back.toString());
       }

@@ -50,4 +50,19 @@ function Tab({ href, active = false, disabled = false, icon, children, className
   );
 }
 
-export { Tabs, Tab };
+type TabNavItem = { id: string; label: string; href: string; icon?: React.ComponentType };
+
+/** A row of page tabs from a list, with the tab whose id is `active` underlined. */
+function TabNav({ items, active, className }: { items: readonly TabNavItem[]; active: string; className?: string }) {
+  return (
+    <Tabs className={className}>
+      {items.map(({ id, label, href, icon: Icon }) => (
+        <Tab key={id} href={href} active={id === active} icon={Icon ? <Icon /> : undefined}>
+          {label}
+        </Tab>
+      ))}
+    </Tabs>
+  );
+}
+
+export { Tabs, Tab, TabNav, type TabNavItem };

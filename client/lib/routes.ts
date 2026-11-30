@@ -19,6 +19,8 @@ export const ROUTES = {
   resumeTemplates: "/dashboard/resumes/templates",
   documents: "/dashboard/documents",
   settings: "/dashboard/settings",
+  /** Settings → Connections: Gmail, Google Drive and AI assistants */
+  connections: "/dashboard/settings/connections",
   mcp: "/dashboard/mcp",
 } as const;
 

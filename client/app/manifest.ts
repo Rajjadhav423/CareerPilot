@@ -29,7 +29,7 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     // Long-press the app icon (Android, desktop) to jump straight to these pages
     shortcuts: [
-      { name: "Job board", url: ROUTES.jobs, icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Applications", url: ROUTES.jobs, icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Find jobs", url: ROUTES.discover, icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Email templates", url: ROUTES.templates, icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],

@@ -34,7 +34,7 @@ export function SaveJobButton({ posting }: { posting: JobPosting }) {
   if (saved) {
     return (
       <Button asChild size="compact" isSelected>
-        <Link href={ROUTES.jobs} title="On your job board">
+        <Link href={ROUTES.jobs} title="In your applications">
           <Check /> Saved
         </Link>
       </Button>
@@ -46,7 +46,7 @@ export function SaveJobButton({ posting }: { posting: JobPosting }) {
       size="compact"
       isLoading={saveJob.isPending}
       onClick={() => saveJob.mutate(toJobInput(posting))}
-      title={saveJob.isError ? "Couldn't save. Try again." : "Save to your job board"}
+      title={saveJob.isError ? "Couldn't save. Try again." : "Save to your applications"}
     >
       <BookmarkPlus /> {saveJob.isError ? "Retry" : "Save"}
     </Button>

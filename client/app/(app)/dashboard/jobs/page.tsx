@@ -1,40 +1,17 @@
 import type { Metadata } from "next";
-import { Columns3, List, Mail } from "lucide-react";
 
-import { ROUTES } from "@/lib/routes";
+import { ApplicationsHeader } from "@/components/jobs/applications-header";
 import { JobBoard } from "@/components/jobs/job-board";
 import { ReplyTrackingNotice } from "@/components/jobs/job-email-status";
-import { PageHeader } from "@/components/ui/page-header";
-import { StickyHeader } from "@/components/ui/sticky-header";
-import { Tab, Tabs } from "@/components/ui/tabs";
 
 export const metadata: Metadata = {
-  title: "Job board",
+  title: "Applications",
 };
 
 export default function JobBoardPage() {
   return (
     <>
-      {/* Breadcrumbs, title and tabs stay put while the board scrolls */}
-      <StickyHeader className="mb-5">
-        <PageHeader
-          className="mb-2"
-          title="Job board"
-          breadcrumbs={[{ label: "CareerPilot", href: ROUTES.dashboard }, { label: "Jobs" }]}
-        />
-
-        <Tabs>
-          <Tab href={ROUTES.jobs} active icon={<Columns3 />}>
-            Board
-          </Tab>
-          <Tab href={ROUTES.jobsList} icon={<List />}>
-            List
-          </Tab>
-          <Tab href={ROUTES.jobsEmails} icon={<Mail />}>
-            Emails
-          </Tab>
-        </Tabs>
-      </StickyHeader>
+      <ApplicationsHeader active="board" />
 
       <ReplyTrackingNotice className="mb-4" />
       <JobBoard />

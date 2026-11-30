@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { ROUTES } from "@/lib/routes";
 import logo from "@/app/icon.png";
+import { AccountMenu } from "./account-menu";
 import { CreateMenu } from "./create-menu";
 import { GlobalSearch } from "./global-search";
 import { SidebarToggle } from "./sidebar-toggle";
@@ -29,6 +30,7 @@ export function TopNav() {
 
       <div className="flex shrink-0 items-center gap-1.5 md:min-w-16 md:justify-end">
         <ThemeMenu />
+        <AccountMenu />
       </div>
     </header>
   );

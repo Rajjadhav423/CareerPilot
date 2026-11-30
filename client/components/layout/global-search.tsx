@@ -12,7 +12,7 @@ import { resumePath, ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/text-field";
-import { navSections } from "./nav-items";
+import { navSections, otherPages } from "./nav-items";
 
 type Result = { id: string; group: string; label: string; detail?: string; href: string; icon: LucideIcon };
 
@@ -43,7 +43,9 @@ export function GlobalSearch() {
 
   const results = useMemo<Result[]>(() => {
     const q = query.trim();
-    const pages: Result[] = navSections.flatMap((section) => section.items).map((item) => ({
+    const main = navSections.flatMap((section) => section.items);
+    // Before typing: the sidebar pages; while typing, also the tabs and menu pages
+    const pages: Result[] = (q ? [...main, ...otherPages] : main).map((item) => ({
       id: `page:${item.href}`, group: "Pages", label: item.label, href: item.href, icon: item.icon,
     }));
     if (!q) return pages;

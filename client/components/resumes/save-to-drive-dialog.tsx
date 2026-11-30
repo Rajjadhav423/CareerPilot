@@ -76,7 +76,7 @@ function SaveToDriveForm({ input, resumeId, defaultFileName }: Omit<SaveToDriveD
         </DialogBody>
         <DialogFooter>
           <Button asChild variant="subtle">
-            <Link href={ROUTES.documents}>All documents</Link>
+            <Link href={ROUTES.documents}>All resume files</Link>
           </Button>
           {link && (
             <Button asChild variant="primary">
@@ -117,7 +117,7 @@ function SaveToDriveForm({ input, resumeId, defaultFileName }: Omit<SaveToDriveD
               </Button>
             }
           >
-            You&apos;ll go to Google and come back to the Documents page. Save your resume first so you don&apos;t lose changes.
+            You&apos;ll go to Google and come back to this page. Save your resume first so you don&apos;t lose changes.
             {connect.error && <p className="mt-1 text-danger-text">{connect.error.message}</p>}
           </SectionMessage>
         )}
@@ -135,7 +135,7 @@ function SaveToDriveForm({ input, resumeId, defaultFileName }: Omit<SaveToDriveD
             <Field
               htmlFor="drive-folder"
               label="Folder"
-              hint={folders.data?.length ? "Manage folders on the Documents page" : "A “CareerPilot” folder is created for you"}
+              hint={folders.data?.length ? "Manage folders in Resumes → Files" : "A “CareerPilot” folder is created for you"}
             >
               <Select
                 id="drive-folder"
