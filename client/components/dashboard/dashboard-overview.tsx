@@ -18,6 +18,7 @@ import {
   Send,
 } from "lucide-react";
 
+import { useApplyFlow } from "@/lib/applications/apply-flow-context";
 import { ApiError } from "@/lib/api/client";
 import type { Job } from "@/lib/api/jobs";
 import { useUpNext, type UpNextItem } from "@/lib/dashboard/up-next";
@@ -31,7 +32,6 @@ import { useResumes } from "@/lib/resumes/use-resumes";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { ComposeEmailDialog, contactEmailOf } from "@/components/applications/compose-email-dialog";
-import { AddJobDialog } from "@/components/jobs/add-job-dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Lozenge } from "@/components/ui/lozenge";
@@ -123,23 +123,25 @@ export function DashboardOverview() {
   );
 }
 
-/** The core action, one paste away: a job link opens the add-job dialog already reading it. */
+/** The core action, one paste away: a job link opens the apply flow already reading it. */
 function ApplyBox() {
   const [link, setLink] = useState("");
-  const [opened, setOpened] = useState<string | null>(null);
+  const { openApplyFlow } = useApplyFlow();
   const valid = /^https?:\/\/\S+$/i.test(link.trim());
 
   return (
     <Card className="gap-3 p-4">
       <div className="min-w-0">
         <h2 className="text-base font-semibold text-foreground">Apply to a job</h2>
-        <p className="text-sm text-subtle">Paste a LinkedIn post or job link. We fill in the job and find the HR email.</p>
+        <p className="text-sm text-subtle">Paste a LinkedIn post or job link. We fill in the job, find the HR email and walk you through sending it.</p>
       </div>
       <form
         className="flex flex-col gap-2 @md:flex-row"
         onSubmit={(e) => {
           e.preventDefault();
-          if (valid) setOpened(link.trim());
+          if (!valid) return;
+          openApplyFlow(link.trim());
+          setLink("");
         }}
       >
         <TextField
@@ -152,21 +154,8 @@ function ApplyBox() {
           elemBefore={<Link2 />}
           className="@md:flex-1"
         />
-        <Button type="submit" variant="primary" disabled={!valid}>Add job</Button>
+        <Button type="submit" variant="primary" disabled={!valid}>Apply</Button>
       </form>
-      {opened && (
-        <AddJobDialog
-          key={opened}
-          initialLink={opened}
-          open
-          onOpenChange={(open) => {
-            if (!open) {
-              setOpened(null);
-              setLink("");
-            }
-          }}
-        />
-      )}
     </Card>
   );
 }

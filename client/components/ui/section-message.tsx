@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { CircleCheck, CircleX, Info, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleCheck, CircleX, Info, Sparkles, TriangleAlert, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -11,6 +11,8 @@ const sectionMessageVariants = cva("flex gap-3 rounded-sm p-4", {
       success: "bg-success [&_[data-slot=icon]]:text-success-bold",
       warning: "bg-warning [&_[data-slot=icon]]:text-warning-text",
       error: "bg-danger [&_[data-slot=icon]]:text-danger-bold",
+      /** A tip or new feature (Atlassian's purple "discovery") */
+      discovery: "bg-discovery [&_[data-slot=icon]]:text-discovery-bold",
     },
   },
   defaultVariants: { appearance: "information" },
@@ -21,6 +23,7 @@ const icons: Record<NonNullable<SectionMessageProps["appearance"]>, LucideIcon> 
   success: CircleCheck,
   warning: TriangleAlert,
   error: CircleX,
+  discovery: Sparkles,
 };
 
 type SectionMessageProps = Omit<React.ComponentProps<"div">, "title"> &

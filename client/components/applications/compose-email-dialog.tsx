@@ -54,6 +54,8 @@ type ComposeEmailDialogProps = {
   initialTo?: string;
   /** Write a follow-up to this earlier email instead of a new application: same thread, "Re:" subject */
   followUp?: FollowUpOf;
+  /** A resume PDF's Google Drive link to put in the email (and attach), e.g. the one the apply flow just saved */
+  resumeLink?: string;
 };
 
 /** The earlier email a follow-up answers. */
@@ -87,7 +89,7 @@ export function contactEmailOf(job: Job): string {
  * Write an application email for one job: pick a template, edit the filled-in draft, review, then send from
  * the user's Gmail. Edits only change this email, never the saved template.
  */
-export function ComposeEmailDialog({ job, open, onOpenChange, initialTo, followUp }: ComposeEmailDialogProps) {
+export function ComposeEmailDialog({ job, open, onOpenChange, initialTo, followUp, resumeLink }: ComposeEmailDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl">
@@ -96,6 +98,7 @@ export function ComposeEmailDialog({ job, open, onOpenChange, initialTo, followU
             job={job}
             initialTo={followUp?.recipient ?? initialTo ?? contactEmailOf(job)}
             followUp={followUp}
+            resumeLink={resumeLink}
             onClose={() => onOpenChange(false)}
           />
         )}
@@ -111,8 +114,8 @@ function errorMessage(error: unknown) {
   return error instanceof ApiError ? error.message : "Unexpected error.";
 }
 
-function Composer({ job, initialTo, followUp, onClose }: {
-  job: Job; initialTo: string; followUp?: FollowUpOf; onClose: () => void;
+function Composer({ job, initialTo, followUp, resumeLink, onClose }: {
+  job: Job; initialTo: string; followUp?: FollowUpOf; resumeLink?: string; onClose: () => void;
 }) {
   const { user } = useUser();
   const queryClient = useQueryClient();
@@ -152,7 +155,7 @@ function Composer({ job, initialTo, followUp, onClose }: {
         setComposed(email);
         setTemplateId(email.templateId);
         // The recipient is kept: it doesn't come from the template
-        setDraft((current) => ({ ...current, subject: email.subject, body: email.body }));
+        setDraft((current) => ({ ...current, subject: email.subject, body: resumeLink ? withResumeLink(email.body, resumeLink) : email.body }));
       },
     });
   }
@@ -663,3 +666,9 @@ function GmailNotice({
 
 /** A Google Drive file link, e.g. https://drive.google.com/file/d/<id>/view?usp=sharing */
 const DRIVE_FILE_LINK = /https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+[^\s]*/;
+
+/** The body with this resume link in place of the template's Drive link, or added at the end when it has none. */
+function withResumeLink(body: string, link: string) {
+  const existing = body.match(DRIVE_FILE_LINK)?.[0];
+  return existing ? body.replace(existing, link) : `${body.trimEnd()}\n\nResume: ${link}`;
+}

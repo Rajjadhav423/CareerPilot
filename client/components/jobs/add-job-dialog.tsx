@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link2, Loader2, Mail, Sparkles } from "lucide-react";
 import { useAuth } from "@clerk/nextjs";
 
@@ -79,21 +79,19 @@ type AddJobDialogProps = {
   onOpenChange: (open: boolean) => void;
   /** Edit this job instead of adding one: the form starts with its details and saves changes to it */
   job?: Job;
-  /** A job link to fill the form from as soon as the dialog opens (Home's "paste a link" box) */
-  initialLink?: string;
 };
 
 /**
  * Add a job to the board (it starts in "Saved"; paste a LinkedIn link to auto-fill), or with `job`, edit one:
  * title, company, location, work mode, link, description and HR email.
  */
-export function AddJobDialog({ open, onOpenChange, job, initialLink }: AddJobDialogProps) {
+export function AddJobDialog({ open, onOpenChange, job }: AddJobDialogProps) {
   const editing = !!job;
   const [form, setForm] = useState<FormState>(() => (job ? fromJob(job) : EMPTY));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [scrapeState, setScrapeState] = useState<ScrapeState>("idle");
   const [scrapeError, setScrapeError] = useState<string | null>(null);
-  const [linkedinUrl, setLinkedinUrl] = useState(initialLink ?? "");
+  const [linkedinUrl, setLinkedinUrl] = useState("");
   const scrapeAbortRef = useRef<AbortController | null>(null);
   const [usedAi, setUsedAi] = useState(false);
   /** Which button saved: true for "Add & email HR" (for its spinner) */
@@ -130,8 +128,8 @@ export function AddJobDialog({ open, onOpenChange, job, initialLink }: AddJobDia
     }
   }
 
-  async function scrapeUrl(link = linkedinUrl) {
-    const url = link.trim();
+  async function scrapeUrl() {
+    const url = linkedinUrl.trim();
     if (!url || !/^https?:\/\//i.test(url)) {
       setScrapeError("Enter a full URL starting with https://");
       return;
@@ -164,15 +162,6 @@ export function AddJobDialog({ open, onOpenChange, job, initialLink }: AddJobDia
       setScrapeState("error");
     }
   }
-
-  // A link handed in from outside: start reading it right away (after render, so no state is set during it)
-  const startedLink = useRef<string | null>(null);
-  useEffect(() => {
-    if (!open || !initialLink || startedLink.current === initialLink) return;
-    startedLink.current = initialLink;
-    void Promise.resolve().then(() => scrapeUrl(initialLink));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per link handed in
-  }, [open, initialLink]);
 
   /** Saves the job; with `thenEmail`, opens the application email to the HR address right after. */
   function save(thenEmail: boolean) {
