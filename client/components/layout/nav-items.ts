@@ -21,6 +21,8 @@ export type NavItem = {
   icon: LucideIcon;
   /** Other paths that belong to this item (its tabs), so it stays highlighted there. */
   match?: string[];
+  /** Shows a count next to the label: "up-next" = things waiting on Home */
+  badge?: "up-next";
   /** Not built yet: shown in the sidebar but not clickable. */
   comingSoon?: boolean;
 };
@@ -31,7 +33,7 @@ export type NavSection = { title?: string; items: NavItem[] };
 export const navSections: NavSection[] = [
   {
     items: [
-      { label: "Home", href: ROUTES.dashboard, icon: House },
+      { label: "Home", href: ROUTES.dashboard, icon: House, badge: "up-next" },
       { label: "Applications", href: ROUTES.jobs, icon: Briefcase },
       { label: "Find jobs", href: ROUTES.discover, icon: Search },
       { label: "Resumes", href: ROUTES.resumes, icon: FileText, match: [ROUTES.documents] },

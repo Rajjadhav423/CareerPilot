@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { cn } from "@/lib/utils";
+import { useUpNext } from "@/lib/dashboard/up-next";
+import { Badge } from "@/components/ui/badge";
 import { Lozenge } from "@/components/ui/lozenge";
 import { ROUTES } from "@/lib/routes";
 import { navSections } from "./nav-items";
@@ -30,6 +32,7 @@ export function SideNavLinksFallback() {
 }
 
 function LinkSections({ pathname }: { pathname: string | null }) {
+  const upNext = useUpNext();
   return (
     <div className="flex flex-col gap-4">
       {navSections.map((section, index) => (
@@ -38,7 +41,7 @@ function LinkSections({ pathname }: { pathname: string | null }) {
             <p className="px-2 pb-1 text-xs font-semibold text-subtlest">{section.title}</p>
           )}
           <ul className="flex flex-col gap-0.5">
-            {section.items.map(({ label, href, icon: Icon, match, comingSoon }) => {
+            {section.items.map(({ label, href, icon: Icon, match, badge, comingSoon }) => {
               if (comingSoon) {
                 return (
                   <li key={href}>
@@ -65,7 +68,10 @@ function LinkSections({ pathname }: { pathname: string | null }) {
                     )}
                   >
                     <Icon aria-hidden />
-                    <span className="truncate">{label}</span>
+                    <span className="flex-1 truncate">{label}</span>
+                    {badge === "up-next" && upNext.actionCount > 0 && (
+                      <Badge appearance="primary" aria-label={`${upNext.actionCount} waiting`}>{upNext.actionCount}</Badge>
+                    )}
                   </Link>
                 </li>
               );
